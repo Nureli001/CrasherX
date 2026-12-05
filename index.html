@@ -573,19 +573,44 @@
     });
     c.on("error", () => setInfo("Bağlantı xətası oldu."));
   }
+  const PEER_OPTS = { config: { iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+  ] } };
+  const NET_ERRORS = ["network", "server-error", "socket-error", "socket-closed"];
+  let retries = 0;
+  function retryLater(fn) {
+    if (retries >= 8) { setInfo("Şəbəkə ilə əlaqə qurula bilmədi. İnterneti yoxlayıb səhifəni yeniləyin."); return; }
+    retries++;
+    setInfo("Şəbəkə xətası. Yenidən cəhd olunur… (" + retries + "/8)");
+    setTimeout(fn, 2000 * retries);
+  }
+  function connectToHost() {
+    attach(peer.connect(PREFIX + code, { reliable: true }));
+    render();
+  }
   function startPeer() {
+    if (typeof Peer === "undefined") { setInfo("Bağlantı kitabxanası yüklənmədi. İnternetinizi yoxlayıb səhifəni yeniləyin."); return; }
     if (role === 1) {
-      peer = new Peer(PREFIX + code);
-      peer.on("open", render);
+      peer = new Peer(PREFIX + code, PEER_OPTS);
+      peer.on("open", () => { retries = 0; setInfo(""); render(); });
       peer.on("connection", c => { if (connected()) c.close(); else attach(c); });
       peer.on("error", e => {
         if (e.type === "unavailable-id") { peer.destroy(); code = makeCode(); startPeer(); }
+        else if (NET_ERRORS.includes(e.type)) { peer.destroy(); retryLater(startPeer); }
         else setInfo("Xəta: " + e.type);
       });
     } else {
-      peer = new Peer();
-      peer.on("open", () => { attach(peer.connect(PREFIX + code, { reliable: true })); render(); });
-      peer.on("error", e => setInfo(e.type === "peer-unavailable" ? "Otaq tapılmadı. Linki yoxlayın." : "Xəta: " + e.type));
+      peer = new Peer(PEER_OPTS);
+      peer.on("open", () => { retries = 0; connectToHost(); });
+      peer.on("error", e => {
+        if (e.type === "peer-unavailable") setInfo("Otaq tapılmadı. Ev sahibinin səhifəsinin açıq olduğunu yoxlayın.");
+        else if (NET_ERRORS.includes(e.type)) { peer.destroy(); retryLater(startPeer); }
+        else setInfo("Xəta: " + e.type);
+      });
     }
   }
 
