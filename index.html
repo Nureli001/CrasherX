@@ -62,6 +62,30 @@
   .row { display:flex; gap:8px; justify-content:center; align-items:center; margin:8px 0; }
   #gin { width:120px; }
   .ticon { font-size:1.8rem; line-height:1; }
+  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .fld { display:flex; flex-direction:column; font-size:.85rem; color:var(--muted); text-align:left; }
+  .fld input { background:var(--hole); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; margin-top:4px; }
+  .bomb { font-size:5rem; line-height:1.1; }
+  .tgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; max-width:320px; margin:0 auto; }
+  .tcell { aspect-ratio:1; background:var(--panel); border:1px solid var(--line); border-radius:8px; font-size:1.3rem; padding:0; color:var(--ink); cursor:pointer; }
+  .dots { display:flex; justify-content:center; flex-wrap:wrap; min-height:28px; margin:8px 0; }
+  .dot { display:inline-block; width:20px; height:20px; border-radius:50%; margin:3px; }
+  .sgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; max-width:220px; margin:12px auto; }
+  .sbtn { width:90px; height:90px; border-radius:18px; border:none; cursor:pointer; }
+  .dgrid { display:grid; grid-template-columns:repeat(7,1fr); max-width:320px; margin:0 auto; }
+  .dgrid > * { aspect-ratio:1; display:flex; align-items:center; justify-content:center; padding:0; border:none; background:none; }
+  .dt { width:8px; height:8px; border-radius:50%; background:var(--ink); }
+  .bx { width:100%; height:100%; border-radius:6px; background:var(--panel); }
+  .bx.p1 { background:var(--p1); } .bx.p2 { background:var(--p2); }
+  .ed { width:100%; height:100%; cursor:pointer; }
+  .ed::before { content:""; display:block; width:100%; height:12px; background:var(--line); border-radius:4px; }
+  .ed.v::before { width:12px; height:100%; }
+  .ed.p1::before { background:var(--p1); } .ed.p2::before { background:var(--p2); }
+  .track { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; max-width:320px; margin:0 auto; }
+  .tc { aspect-ratio:1; background:var(--panel); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:.85rem; }
+  .rope { position:relative; height:18px; background:var(--panel); border-radius:9px; margin:24px 0 16px; }
+  .knot { position:absolute; top:-6px; width:30px; height:30px; margin-left:-15px; border-radius:50%; background:var(--ink); transition:left .08s; }
+  .rlab { display:flex; justify-content:space-between; }
   .overlay { position:fixed; inset:0; background:rgba(10,11,20,.7); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
   .sheet { background:var(--panel); border-radius:18px; padding:24px; max-width:360px; width:100%; text-align:center; }
   .micon { font-size:3rem; margin-bottom:6px; }
@@ -216,7 +240,7 @@
     };
   }
 
-  const ICON = { ttt: "❌⭕", c4: "🔴🟡", rps: "✊✋✌️", dice: "🎲", reflex: "🚦", tap: "👆", memory: "🃏", math: "🧮", guess: "🔢", nim: "⚫⚫⚫" };
+  const ICON = { ttt: "❌⭕", c4: "🔴🟡", rps: "✊✋✌️", dice: "🎲", reflex: "🚦", tap: "👆", memory: "🃏", math: "🧮", guess: "🔢", nim: "⚫⚫⚫", bomb: "💣", bluff: "🎭", penalty: "⚽", hilo: "🔼", color: "🎨", treasure: "💰", mirror: "🔁", adcity: "🔤" };
   const RULES = {
     ttt: "Növbə ilə X və ya O qoyun. Üç işarəni düz, çəpə və ya şaquli xətt üzrə düzən qalib olur. Hamısı dolsa, heç-heçə.",
     c4: "Daşları sütunlardan birinə atın. Daşlar aşağıya düşür. Dörd öz rənginizi düz, çəpə və ya üfüqi düzən qalib olur.",
@@ -227,7 +251,15 @@
     memory: "Növbə ilə iki kart açın. Eyni şəkillər cütü tapsanız xal alır və yenə oynayırsınız. Uyğun gəlməsə növbə rəqibə keçir.",
     math: "Növbə ilə riyaziyyat sualına cavab verin. Düzgün cavab xal gətirir. İlk 5 xal toplayan qalib olur.",
     guess: "Oyun 1–100 arasında gizli ədəd seçir. Növbə ilə ədəd deyin. Hər cəhddən sonra aralıq daralır. Ədədi ilk tapan qalib olur.",
-    nim: "Masada 15 daş var. Hər növbədə 1, 2 və ya 3 daş götürün. Son daşı götürən uduzur."
+    nim: "Masada 15 daş var. Hər növbədə 1, 2 və ya 3 daş götürün. Son daşı götürən uduzur.",
+    bomb: "Bomba bir nəfərin əlindədir. Növbə ilə 'Ötür' basın. Hər ötürmədə bomba partlaya bilər və bomba düşən uduzur.",
+    bluff: "Hər raundda gizli zər atılır. Ədədi doğru və ya yalan deyin. Rəqib 'İnanıram' və ya 'Yalan deyirsən' seçir. İlk 5 xal toplayan qalib olur.",
+    penalty: "Biri qapıçı, digəri zərbə vurur. Sol, orta və ya sağı seçin. Qapıçı eyni yeri seçsə qapıçı qazanır, fərqli olsa qol olur. 5 zərbə hər birinə düşür.",
+    hilo: "Kart açılır. Növbədəki oyunçu növbəti kartın Yüksək və ya Aşağı olacağını deyir. Düz tapan xal alır. 10 raund oynanır.",
+    color: "Hər raundda 4 rəng göstərilir. 'Rənglərə bax' ilə 3 saniyə baxa bilərsiniz. Sonra sıranın verilmiş yerindəki rəngi seçin. Düz cavab verən xal alır. 5 raund oynanır.",
+    treasure: "5×5 lövhədə xəzinələr və tələlər gizlənib. Növbə ilə xana qazın. Xəzinə +10 xal, tələ -5 xal verir.",
+    mirror: "Bir oyunçu 3 hərəkət seçir (yuxarı, sol, sağ). Digəri eyni ardıcıllığı tərsinə təkrarlamalıdır. Səhv edən uduzur. Rollar hər raundda dəyişir. İlk 5 xal toplayan qalib olur.",
+    adcity: "Hərf verilir. Ad, Şəhər, Ölkə, Əşya, Meyvə və Tərəvəz kateqoriyalarına bu hərflə başlayan söz yazın. Tez bitirən digərinə 5 saniyə verir. Sonra cavabları bir-bir yoxlayın: Doğru, Şübhəli və ya Rədd. Doğru cavab 10 xal, eyni cavab olanlara 5 xal. Diqqət: ı hərfi əvəzinə i, ə hərfi əvəzinə e yazın. Bütün hərflər kiçik yazılır."
   };
 
   /* ---------- games ---------- */
@@ -343,12 +375,12 @@
 
     tap: {
       name: "Sürətli Barmaq", desc: "10 saniyədə ən çox klik edən qalib olur.",
-      init: () => ({ phase: "wait", n: 0, res: [null, null], over: false, win: null }),
+      init: () => ({ gid: Math.random(), phase: "wait", n: 0, res: [null, null], over: false, win: null }),
       local: ["tap"],
       apply(p, a, v) {
         const s = state;
         if (a === "go") { if (s.phase !== "wait") return false; s.phase = "go"; return true; }
-        if (a === "tap") { if (s.phase !== "go" || s.over) return false; s.n++; return true; }
+        if (a === "tap") { if (s.phase !== "go" || s.over || s.res[p - 1] !== null) return false; s.n++; return true; }
         if (a === "res") {
           if (s.res[p - 1] !== null) return false;
           s.res[p - 1] = +v;
@@ -364,8 +396,9 @@
       },
       after(a) {
         if (a !== "go") return;
+        const gid = state.gid;
         setTimeout(() => {
-          if (current === "tap" && state && state.phase === "go" && state.res[role - 1] === null) localAct("res", String(state.n));
+          if (current === "tap" && state && state.gid === gid && state.phase === "go" && state.res[role - 1] === null) localAct("res", String(state.n));
         }, 10000);
       },
       start() { localAct("go"); },
@@ -493,6 +526,337 @@
       }
     }
   };
+
+  /* ---------- new games ---------- */
+  let myTruth = 0, peekRound = -1, flashEnd = 0;
+  const LET = "abcçdefgğhijklmnoöprsştuüvxyz";
+  const CATS = ["Ad", "Şəhər", "Ölkə", "Əşya", "Meyvə", "Tərəvəz"];
+  const COL = [["🔴", "Qırmızı"], ["🔵", "Göy"], ["🟢", "Yaşıl"], ["🟡", "Sarı"]];
+  const DIRS = ["⬆️", "⬅️", "➡️"];
+  const CARD = n => ({ 1: "A", 11: "J", 12: "Q", 13: "K" })[n] || String(n);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const norm = s => s.toLowerCase().replace(/ı/g, "i").replace(/ə/g, "e");
+  const isBlank = x => !x || !x.trim();
+  const sameAns = (a, b) => norm(a).trim() === norm(b).trim();
+  const owner = k => (k < 6 ? 2 : 1);
+  const itemAns = (s, k) => s.sub[owner(k) - 1][k % 6];
+  let draft = [], draftOwner = null;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function skipBlanks(s) {
+    while (s.rev < 12 && isBlank(itemAns(s, s.rev))) { s.ver[s.rev] = "blank"; s.rev++; }
+    if (s.rev >= 12) {
+      s.over = true;
+      for (let k = 0; k < 12; k++) {
+        if (s.ver[k] !== "ok") continue;
+        const o = owner(k);
+        s.pts[o - 1] += sameAns(itemAns(s, k), s.sub[2 - o][k % 6]) ? 5 : 10;
+      }
+      s.win = s.pts[0] === s.pts[1] ? 0 : s.pts[0] > s.pts[1] ? 1 : 2;
+      if (s.win) sc()[s.win - 1]++;
+    }
+  }
+  function mirrorEnd(s, scorer, replier) {
+    s.pts[scorer - 1]++;
+    s.last = scorer; s.seq = []; s.phase = "build"; s.pos = 0; s.turn = replier;
+    if (s.pts[scorer - 1] >= 5) { s.over = true; s.win = scorer; sc()[scorer - 1]++; }
+    return true;
+  }
+
+  Object.assign(G, {
+    adcity: {
+      name: "Ad Şəhər", desc: "Hərflə ad, şəhər, ölkə, əşya, meyvə, tərəvəz yazın. Tez bitirən digərinə 5 saniyə verir, sonra cavablar yoxlanılır.",
+      init: () => ({ gid: Math.random(), letter: LET[rnd(LET.length)], sub: [null, null], phase: "write", rev: 0, ver: Array(12).fill(null), pts: [0, 0], over: false, win: null }),
+      prep: (a, v) => a === "submit" ? JSON.stringify(draft.map(x => norm(x).trim())) : v,
+      apply(p, a, v) {
+        const s = state;
+        if (s.over) return false;
+        if (a === "submit") {
+          if (s.phase !== "write" || s.sub[p - 1]) return false;
+          s.sub[p - 1] = JSON.parse(v);
+          if (s.sub[0] && s.sub[1]) { s.phase = "review"; s.rev = 0; skipBlanks(s); }
+          return true;
+        }
+        if (a === "ver") {
+          const [k, vd] = v.split("|"), idx = +k;
+          if (s.phase !== "review" || idx !== s.rev || p !== (idx < 6 ? 1 : 2)) return false;
+          s.ver[idx] = vd; s.rev++; skipBlanks(s);
+          return true;
+        }
+        return false;
+      },
+      after(a) {
+        if (a !== "submit" || state.sub.filter(Boolean).length !== 1) return;
+        const gid = state.gid;
+        setTimeout(() => {
+          if (current === "adcity" && state && state.gid === gid && state.sub[role - 1] === null) localAct("submit");
+        }, 5000);
+      },
+      view(s) {
+        if (draftOwner !== s) { draftOwner = s; draft = Array(6).fill(""); }
+        if (s.phase === "write") {
+          const mine = s.sub[role - 1];
+          const inputs = CATS.map((c, i) => `<label class="fld">${c}<input data-cat="${i}" value="${esc(draft[i])}"${mine ? " disabled" : ""} autocomplete="off"></label>`).join("");
+          const info = mine ? "Cavablarınız göndərildi, rəqib gözlənilir…" : s.sub[2 - role] ? "Rəqib bitirdi! 5 saniyəniz var." : "ı yerinə i, ə yerinə e yazın. Yalnız kiçik hərflər.";
+          return {
+            h: `<div class="center"><p><b>Hərf: ${s.letter}</b></p><div class="fgrid">${inputs}</div><p class="small">${info}</p>${mine ? "" : `<button class="btn" data-a="submit">Bitirdim</button>`}</div>`,
+            st: [mine ? "Gözləyin" : "Cavabları yazın", ""]
+          };
+        }
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const k = s.rev, reviewer = k < 6 ? 1 : 2;
+        const btns = reviewer === role
+          ? `<button class="choice" data-a="ver" data-v="${k}|ok">✓ Doğru</button><button class="choice" data-a="ver" data-v="${k}|doubt">? Şübhəli</button><button class="choice" data-a="ver" data-v="${k}|reject">✗ Rədd</button>`
+          : "<p class='small'>Rəqib yoxlayır…</p>";
+        const who = owner(k) === role ? "Sizin cavabınız" : "Rəqibin cavabı";
+        return {
+          h: `<div class="center"><p class="small">${who} · ${k + 1}/12</p><p><b>${CATS[k % 6]}</b> · hərf: ${s.letter}</p><div class="bignum sm">${esc(itemAns(s, k))}</div><div class="choices2">${btns}</div></div>`,
+          st: [reviewer === role ? "Cavabı yoxlayın" : "Rəqib cavabları yoxlayır", ""]
+        };
+      }
+    },
+
+    bomb: {
+      name: "Bomba", desc: "Bomba bir nəfərdədir. Növbə ilə 'Ötür' basın. Hər ötürmədə bomba partlaya bilər.",
+      init: () => ({ seed: rnd(1e9), holder: 1, pass: 0, over: false, win: null }),
+      apply(p, a, v) {
+        const s = state;
+        if (a !== "pass" || s.over || s.holder !== p) return false;
+        s.pass++; s.holder = 3 - p;
+        if (mulberry(s.seed + s.pass)() < 0.3) { s.over = true; s.win = p; sc()[p - 1]++; }
+        return true;
+      },
+      view(s) {
+        const my = s.holder === role && !s.over;
+        return {
+          h: `<div class="center"><div class="bomb">💣</div><p>${s.over ? "" : my ? "Bomba sizdədir!" : "Bomba rəqibdədir…"}</p>${my ? `<button class="big go" data-a="pass">Ötür</button>` : ""}</div>`,
+          st: s.over ? overSt(s.win) : my ? ["Bombanı ötürün!", role] : ["Bomba rəqibdədir", 3 - role]
+        };
+      }
+    },
+
+    bluff: {
+      name: "Yalançı", desc: "Gizli zər atılır. Ədədi doğru və ya yalan deyin. Rəqib inanır və ya yalan deyir. İlk 5 xal qalib gəlir.",
+      init: () => ({ roller: 1, phase: "claim", claimed: 0, ans: "", truth: 0, last: null, pts: [0, 0], over: false, win: null }),
+      prep(a, v) {
+        if (a === "claim") { if (!myTruth) myTruth = 1 + rnd(6); return String(v === "t" ? myTruth : (myTruth % 6) + 1); }
+        if (a === "reveal") { const t = myTruth; myTruth = 0; return String(t); }
+        return v;
+      },
+      apply(p, a, v) {
+        const s = state;
+        if (s.over) return false;
+        if (a === "claim") {
+          if (s.phase !== "claim" || p !== s.roller) return false;
+          s.claimed = +v; s.phase = "answer"; return true;
+        }
+        if (a === "answer") {
+          if (s.phase !== "answer" || p === s.roller) return false;
+          s.ans = v; s.phase = "reveal"; return true;
+        }
+        if (a === "reveal") {
+          if (s.phase !== "reveal" || p !== s.roller) return false;
+          s.truth = +v;
+          const lie = s.claimed !== s.truth, r = s.roller, c = 3 - r;
+          let w = 0;
+          if (s.ans === "c") w = lie ? c : r;
+          else if (lie) w = r;
+          if (w) s.pts[w - 1]++;
+          s.last = w; s.roller = c; s.phase = "claim";
+          if (s.pts[0] >= 5 || s.pts[1] >= 5) { s.over = true; s.win = s.pts[0] >= 5 ? 1 : 2; sc()[s.win - 1]++; }
+          return true;
+        }
+        return false;
+      },
+      after(a, p) { if (a === "answer" && role === state.roller) localAct("reveal"); },
+      view(s) {
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const my = s.roller === role;
+        let h;
+        if (s.phase === "claim") {
+          if (my) {
+            if (!myTruth) myTruth = 1 + rnd(6);
+            h = `<p>Sizin gizli ədədiniz: <b>${myTruth}</b></p><div class="choices2"><button class="choice" data-a="claim" data-v="t">Doğru de</button><button class="choice" data-a="claim" data-v="l">Yalan de</button></div>`;
+          } else h = "<p>Rəqib ədəd deyəcək…</p>";
+        } else if (s.phase === "answer") {
+          h = my ? `<p>Dediyiniz ədəd: <b>${s.claimed}</b></p><p class="small">Rəqib qərar verir…</p>`
+            : `<p>Rəqib deyir: <b class="bignum sm">${s.claimed}</b></p><div class="choices2"><button class="choice" data-a="answer" data-v="b">İnanıram</button><button class="choice" data-a="answer" data-v="c">Yalan deyirsən</button></div>`;
+        } else {
+          h = s.truth ? `<p>Həqiqi ədəd: <b>${s.truth}</b></p>` : "<p>Açılır…</p>";
+        }
+        return { h: `<div class="center">${h}</div><p class="small center">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p>`, st: turnSt({ over: false, turn: my ? role : 3 - role }) };
+      }
+    },
+
+    penalty: {
+      name: "Cəza Zərbəsi", desc: "Qapıçı və zərbə vuran eyni anda sol, orta və ya sağı seçir. Hər biri 5 zərbə vurur.",
+      init: () => ({ round: 0, vals: [null, null], pts: [0, 0], last: null, over: false, win: null }),
+      prep: (a, v) => a === "pick" ? `${state.round}:${v}` : v,
+      apply(p, a, v) {
+        const s = state;
+        if (a !== "pick" || s.over) return false;
+        const i = v.indexOf(":"), r = +v.slice(0, i), x = +v.slice(i + 1);
+        if (r !== s.round || s.vals[p - 1] !== null) return false;
+        s.vals[p - 1] = x;
+        if (s.vals[0] === null || s.vals[1] === null) return true;
+        const gk = s.round % 2 === 0 ? 1 : 2, sh = 3 - gk;
+        const goal = s.vals[sh - 1] !== s.vals[gk - 1];
+        if (goal) s.pts[sh - 1]++;
+        s.last = goal ? "⚽ Qol!" : "🧤 Qapıçı qabaq verdi!";
+        s.vals = [null, null]; s.round++;
+        if (s.round === 10) { s.over = true; s.win = s.pts[0] === s.pts[1] ? 0 : s.pts[0] > s.pts[1] ? 1 : 2; if (s.win) sc()[s.win - 1]++; }
+        return true;
+      },
+      view(s) {
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const gk = s.round % 2 === 0 ? 1 : 2, isGk = gk === role, mine = s.vals[role - 1] !== null;
+        const btns = ["Sol", "Orta", "Sağ"].map((n, i) => `<button class="choice" data-a="pick" data-v="${i}"${mine ? " disabled" : ""}>${n}</button>`).join("");
+        return {
+          h: `<div class="center"><p>Raund ${s.round + 1}/10 · ${isGk ? "Siz qapıçısınız" : "Siz zərbə vurursunuz"}</p><div class="choices2">${btns}</div><p class="small">${s.last || ""}</p><p class="small">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`,
+          st: [mine ? "Rəqib gözlənilir" : "Tərəfi seçin", ""]
+        };
+      }
+    },
+
+    hilo: {
+      name: "Yüksək / Aşağı", desc: "Kart açılır. Növbədəki oyunçu növbəti kartın yüksək və ya aşağı olacağını deyir. Düz tapan xal alır.",
+      init() {
+        const seq = []; for (let i = 0; i < 11; i++) seq.push(1 + rnd(13));
+        return { seq, k: 0, turn: 1, pts: [0, 0], last: null, over: false, win: null };
+      },
+      apply(p, a, v) {
+        const s = state;
+        if (a !== "guess" || s.over || s.turn !== p) return false;
+        const cur = s.seq[s.k], nx = s.seq[s.k + 1];
+        const ok = (v === "hi" && nx > cur) || (v === "lo" && nx < cur);
+        if (ok) s.pts[p - 1]++;
+        s.last = { nx, ok }; s.k++; s.turn = 3 - p;
+        if (s.k === s.seq.length - 1) { s.over = true; s.win = s.pts[0] === s.pts[1] ? 0 : s.pts[0] > s.pts[1] ? 1 : 2; if (s.win) sc()[s.win - 1]++; }
+        return true;
+      },
+      view(s) {
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const my = s.turn === role;
+        const last = s.last ? `<p class="small">Növbəti kart: ${CARD(s.last.nx)} — ${s.last.ok ? "düz tapıldı ✓" : "səhv ✗"}</p>` : "";
+        const btns = my ? `<div class="choices2"><button class="choice" data-a="guess" data-v="hi">⬆️ Yüksək</button><button class="choice" data-a="guess" data-v="lo">⬇️ Aşağı</button></div>` : "<p>Rəqib təxmin edir…</p>";
+        return {
+          h: `<div class="center"><div class="bignum">${CARD(s.seq[s.k])}</div>${last}${btns}<p class="small">Raund ${s.k + 1}/10 · Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`,
+          st: turnSt(s)
+        };
+      }
+    },
+
+    color: {
+      name: "Rəng Tutma", desc: "4 rəng göstərilir. Sonra sıranın verilmiş yerindəki rəngi seçin. Düz cavab verən xal alır.",
+      init() {
+        const rounds = [];
+        for (let i = 0; i < 5; i++) rounds.push({ seq: [0, 1, 2, 3].map(() => rnd(4)), q: rnd(4), perm: shuffle([0, 1, 2, 3]) });
+        return { rounds, r: 0, vals: [null, null], pts: [0, 0], last: null, over: false, win: null };
+      },
+      prep: (a, v) => a === "pick" ? `${state.r}:${v}` : v,
+      apply(p, a, v) {
+        const s = state;
+        if (s.over) return false;
+        if (a === "peek") {
+          if (peekRound === s.r) return false;
+          peekRound = s.r; flashEnd = Date.now() + 3000;
+          setTimeout(() => { if (current === "color") render(); }, 3100);
+          return true;
+        }
+        if (a !== "pick") return false;
+        const i = v.indexOf(":"), r = +v.slice(0, i), x = +v.slice(i + 1);
+        if (r !== s.r || s.vals[p - 1] !== null) return false;
+        s.vals[p - 1] = x;
+        if (s.vals[0] === null || s.vals[1] === null) return true;
+        const R = s.rounds[s.r], correct = R.seq[R.q];
+        s.last = [0, 1].map(q => R.perm[s.vals[q]] === correct);
+        s.last.forEach((ok, q) => { if (ok) s.pts[q]++; });
+        s.vals = [null, null]; s.r++;
+        if (s.r === s.rounds.length) { s.over = true; s.win = s.pts[0] === s.pts[1] ? 0 : s.pts[0] > s.pts[1] ? 1 : 2; if (s.win) sc()[s.win - 1]++; }
+        return true;
+      },
+      local: ["peek"],
+      view(s) {
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const R = s.rounds[s.r], mine = s.vals[role - 1] !== null, show = Date.now() < flashEnd;
+        const seq = show ? R.seq.map(c => COL[c][0]).join(" ") : "❔ ❔ ❔ ❔";
+        const opts = R.perm.map((c, i) => `<button class="choice" data-a="pick" data-v="${i}"${mine ? " disabled" : ""}>${COL[c][0]} ${COL[c][1]}</button>`).join("");
+        return {
+          h: `<div class="center"><p>Raund ${s.r + 1}/5</p><div class="bignum sm">${seq}</div><button class="choice" data-a="peek"${peekRound === s.r ? " disabled" : ""}>Rənglərə bax (3 san)</button><p>Sıranın ${R.q + 1}-ci rəngi hansı idi?</p><div class="choices2">${opts}</div><p class="small">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`,
+          st: [mine ? "Rəqib gözlənilir" : "Cavab verin", ""]
+        };
+      }
+    },
+
+    treasure: {
+      name: "Xəzinə Qazma", desc: "5×5 lövhədə xəzinələr və tələlər gizlənib. Növbə ilə xana qazın. Xəzinə +10, tələ -5 xal verir.",
+      init() {
+        const cells = Array(25).fill(0), idx = shuffle([...Array(25).keys()]);
+        idx.slice(0, 6).forEach(i => cells[i] = 1);
+        idx.slice(6, 11).forEach(i => cells[i] = 2);
+        return { cells, dug: [], turn: 1, pts: [0, 0], over: false, win: null };
+      },
+      apply(p, a, v) {
+        const s = state, i = +v;
+        if (a !== "dig" || s.over || s.turn !== p || s.dug.includes(i)) return false;
+        s.dug.push(i);
+        if (s.cells[i] === 1) s.pts[p - 1] += 10;
+        if (s.cells[i] === 2) s.pts[p - 1] -= 5;
+        s.turn = 3 - p;
+        if (s.dug.length === 25) { s.over = true; s.win = s.pts[0] === s.pts[1] ? 0 : s.pts[0] > s.pts[1] ? 1 : 2; if (s.win) sc()[s.win - 1]++; }
+        return true;
+      },
+      view(s) {
+        const my = s.turn === role;
+        let h = "";
+        for (let i = 0; i < 25; i++) {
+          const dug = s.dug.includes(i), c = s.cells[i];
+          const sym = !dug ? "⬜" : c === 1 ? "💰" : c === 2 ? "💣" : "·";
+          h += `<button class="tcell" data-a="dig" data-v="${i}"${dug || !my || s.over ? " disabled" : ""}>${sym}</button>`;
+        }
+        return { h: `<div class="tgrid">${h}</div><p class="center small">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p>`, st: turnSt(s) };
+      }
+    },
+
+    mirror: {
+      name: "Əks Et", desc: "Bir oyunçu 3 hərəkət seçir. Digəri eyni ardıcıllığı tərsinə təkrarlamalıdır. Səhv edən uduzur.",
+      init: () => ({ seq: [], phase: "build", turn: 1, pos: 0, pts: [0, 0], last: null, over: false, win: null }),
+      apply(p, a, v) {
+        const s = state;
+        if (s.over) return false;
+        if (a === "build") {
+          if (s.phase !== "build" || s.turn !== p) return false;
+          s.seq.push(+v);
+          if (s.seq.length === 3) { s.phase = "reply"; s.turn = 3 - p; s.pos = 0; }
+          return true;
+        }
+        if (a === "reply") {
+          if (s.phase !== "reply" || s.turn !== p) return false;
+          if (+v !== s.seq[2 - s.pos]) return mirrorEnd(s, 3 - p, p);
+          s.pos++;
+          return s.pos === 3 ? mirrorEnd(s, p, p) : true;
+        }
+        return false;
+      },
+      view(s) {
+        if (s.over) return { h: `<div class="center"><p>Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`, st: overSt(s.win) };
+        const my = s.turn === role;
+        const arrows = s.seq.map(d => DIRS[d]).join(" ");
+        if (s.phase === "build") {
+          const btns = DIRS.map((d, i) => `<button class="choice" data-a="build" data-v="${i}">${d}</button>`).join("");
+          return {
+            h: `<div class="center"><p>${my ? "Rəqibin təkrarlayacağı 3 hərəkəti seçin" : "Rəqib hərəkətləri seçir…"}</p><div class="bignum sm">${my ? arrows || "—" : "❔"}</div>${my ? `<div class="choices2">${btns}</div>` : ""}</div>`,
+            st: turnSt(s)
+          };
+        }
+        const btns = DIRS.map((d, i) => `<button class="choice" data-a="reply" data-v="${i}">${d}</button>`).join("");
+        return {
+          h: `<div class="center"><p>Ardıcıllığı <b>tərsinə</b> təkrarlayın (${s.pos}/3)</p><div class="bignum sm">${my ? arrows : "❔"}</div>${my ? `<div class="choices2">${btns}</div>` : "<p>Rəqib təkrarlayır…</p>"}</div>`,
+          st: turnSt(s)
+        };
+      }
+    }
+  });
 
   /* ---------- actions ---------- */
   function schedGo() {
@@ -664,6 +1028,13 @@
     const t = e.target.closest("[data-a]");
     if (!t || t.disabled) return;
     localAct(t.dataset.a, t.dataset.v ?? "");
+  };
+  $("area").oninput = e => {
+    const i = e.target.dataset.cat;
+    if (i === undefined) return;
+    const n = norm(e.target.value);
+    if (n !== e.target.value) e.target.value = n;
+    draft[+i] = n;
   };
   $("mOk").onclick = () => localAct("ready");
   $("back").onclick = () => { screen = "menu"; render(); };
