@@ -61,6 +61,12 @@
   .stones { font-size:1.6rem; letter-spacing:4px; min-height:2em; word-break:break-all; }
   .row { display:flex; gap:8px; justify-content:center; align-items:center; margin:8px 0; }
   #gin { width:120px; }
+  .ticon { font-size:1.8rem; line-height:1; }
+  .overlay { position:fixed; inset:0; background:rgba(10,11,20,.7); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .sheet { background:var(--panel); border-radius:18px; padding:24px; max-width:360px; width:100%; text-align:center; }
+  .micon { font-size:3rem; margin-bottom:6px; }
+  .sheet h2 { margin:0 0 8px; }
+  .sheet p { margin:8px 0; }
 </style>
 </head>
 <body>
@@ -98,6 +104,15 @@
     <div id="area"></div>
   </section>
 </main>
+<div id="modal" class="overlay" hidden>
+  <div class="sheet">
+    <div class="micon" id="mIcon"></div>
+    <h2 id="mName"></h2>
+    <p id="mRules"></p>
+    <p class="small" id="mWait"></p>
+    <button class="btn" id="mOk">OK</button>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -200,6 +215,20 @@
       }
     };
   }
+
+  const ICON = { ttt: "❌⭕", c4: "🔴🟡", rps: "✊✋✌️", dice: "🎲", reflex: "🚦", tap: "👆", memory: "🃏", math: "🧮", guess: "🔢", nim: "⚫⚫⚫" };
+  const RULES = {
+    ttt: "Növbə ilə X və ya O qoyun. Üç işarəni düz, çəpə və ya şaquli xətt üzrə düzən qalib olur. Hamısı dolsa, heç-heçə.",
+    c4: "Daşları sütunlardan birinə atın. Daşlar aşağıya düşür. Dörd öz rənginizi düz, çəpə və ya üfüqi düzən qalib olur.",
+    rps: "Hər raundda daş, kağız və ya qayçı seçin. Seçimlər gizlidir və hər ikisi seçəndə açılır. Daş qayçını, qayçı kağızı, kağız daşı udur.",
+    dice: "Hər raundda 'Zar at' düyməsinə basın. Cəmi böyük olan raundu udur. Cəmlər bərabərdirsə, heç-heçə.",
+    reflex: "Ekran gözləyir. Yaşıl işıq yanan kimi 'Bas!' düyməsinə basın. Ən tez basan raundu qazanır. Yaşıldan əvvəl basan uduzur.",
+    tap: "10 saniyə ərzində 'KLİK!' düyməsinə mümkün qədər çox basın. Ən çox klik edən qalib olur.",
+    memory: "Növbə ilə iki kart açın. Eyni şəkillər cütü tapsanız xal alır və yenə oynayırsınız. Uyğun gəlməsə növbə rəqibə keçir.",
+    math: "Növbə ilə riyaziyyat sualına cavab verin. Düzgün cavab xal gətirir. İlk 5 xal toplayan qalib olur.",
+    guess: "Oyun 1–100 arasında gizli ədəd seçir. Növbə ilə ədəd deyin. Hər cəhddən sonra aralıq daralır. Ədədi ilk tapan qalib olur.",
+    nim: "Masada 15 daş var. Hər növbədə 1, 2 və ya 3 daş götürün. Son daşı götürən uduzur."
+  };
 
   /* ---------- games ---------- */
   const G = {
@@ -473,6 +502,13 @@
   }
   function localAct(a, v = "") {
     if (!connected() || !current || !state) return;
+    if (a === "ready") {
+      markReady(role);
+      conn.send({ t: "mv", g: current, p: role, a: "ready", v: "" });
+      render();
+      return;
+    }
+    if (!state.started) return;
     const M = G[current];
     if (M.prep) v = M.prep(a, v);
     if (v === null || v === undefined) return;
@@ -483,18 +519,25 @@
   }
   function localSelect(g) {
     if (!connected()) return;
-    current = g; state = G[g].init(); screen = "game";
+    current = g; state = withGate(G[g].init()); screen = "game";
     conn.send({ t: "select", g, s: state });
-    if (role === 1 && G[g].start) G[g].start();
     render();
   }
   function localReset() {
     if (!connected() || !current) return;
     scores[current] = [0, 0];
-    state = G[current].init();
+    state = withGate(G[current].init());
     conn.send({ t: "select", g: current, s: state, reset: true });
-    if (role === 1 && G[current].start) G[current].start();
     render();
+  }
+
+  function withGate(o) { o.ready = [false, false]; o.started = false; return o; }
+  function markReady(p) {
+    state.ready[p - 1] = true;
+    if (!state.started && state.ready[0] && state.ready[1]) {
+      state.started = true;
+      if (role === 1 && G[current].start) G[current].start();
+    }
   }
 
   /* ---------- network ---------- */
@@ -506,8 +549,11 @@
       if (m.reset) scores[m.g] = [0, 0];
       current = m.g; state = m.s; screen = "game";
     } else if (m.t === "mv" && current === m.g && state) {
-      const M = G[m.g];
-      if (M.apply(m.p, m.a, m.v) && M.after) M.after(m.a, m.p);
+      if (m.a === "ready") markReady(m.p);
+      else if (state.started) {
+        const M = G[m.g];
+        if (M.apply(m.p, m.a, m.v) && M.after) M.after(m.a, m.p);
+      }
     }
     render();
   }
@@ -554,16 +600,16 @@
   }
   function renderMenu() {
     $("menuGrid").innerHTML = Object.entries(G).map(([g, M]) =>
-      `<button class="tile" data-g="${g}"><b>${M.name}</b><span>${M.desc}</span></button>`).join("");
+      `<button class="tile" data-g="${g}"><span class="ticon">${ICON[g]}</span><b>${M.name}</b><span>${M.desc}</span></button>`).join("");
   }
   function render() {
     const on = connected();
     $("lobby").hidden = on;
-    if (!on) { $("menu").hidden = true; $("game").hidden = true; renderLobby(); return; }
+    if (!on) { $("menu").hidden = true; $("game").hidden = true; $("modal").hidden = true; renderLobby(); return; }
     if (screen === "game" && (!current || !state || !G[current])) screen = "menu";
     $("menu").hidden = screen !== "menu";
     $("game").hidden = screen !== "game";
-    if (screen === "menu") { renderMenu(); return; }
+    if (screen === "menu") { $("modal").hidden = true; renderMenu(); return; }
     const M = G[current];
     const v = M.view(state);
     $("gname").textContent = M.name;
@@ -573,6 +619,18 @@
     const s = sc();
     $("sMe").textContent = s[role - 1];
     $("sOpp").textContent = s[2 - role];
+    const show = !state.started;
+    $("modal").hidden = !show;
+    if (show) {
+      const mine = state.ready[role - 1], other = state.ready[2 - role];
+      $("mIcon").textContent = ICON[current];
+      $("mName").textContent = M.name;
+      $("mRules").textContent = RULES[current];
+      $("mWait").textContent = mine && !other ? "Rəqib OK basmağı gözləyir…"
+        : !mine && other ? "Rəqib hazırdır. Siz də OK basın."
+        : "";
+      $("mOk").disabled = mine;
+    }
   }
 
   /* ---------- wiring ---------- */
@@ -582,6 +640,7 @@
     if (!t || t.disabled) return;
     localAct(t.dataset.a, t.dataset.v ?? "");
   };
+  $("mOk").onclick = () => localAct("ready");
   $("back").onclick = () => { screen = "menu"; render(); };
   $("reset").onclick = localReset;
   $("copy").onclick = () => {
