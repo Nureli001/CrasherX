@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini Oyunlar — Online</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root { --bg:#1d1f2e; --panel:#272a3d; --ink:#f3ead8; --muted:#9aa0b8; --p1:#ff6b4a; --p2:#2ec4b6; --line:#3a3e56; --hole:#15172a; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 Georgia,"Times New Roman",serif; padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px); }
+  [hidden] { display:none !important; }
+  header { text-align:center; padding:24px 0 8px; }
+  h1 { font-size:2rem; margin:0; } .sub { color:var(--muted); margin:4px 0 0; }
+  main { max-width:440px; margin:0 auto; padding-bottom:32px; }
+  .card { background:var(--panel); border-radius:14px; padding:18px; margin-top:16px; text-align:center; }
+  .card p { margin:0 0 12px; }
+  .linkbox { display:flex; gap:8px; }
+  .linkbox input, #gin { background:var(--hole); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; font-size:14px; min-width:0; }
+  .linkbox input { flex:1; }
+  .info { color:var(--p1); min-height:1.4em; margin-top:12px; font-size:.95rem; }
+  .sec { text-align:center; font-size:1.2rem; margin:18px 0 10px; }
+  .menu { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:14px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
+  .tile b { font-size:1rem; } .tile span { color:var(--muted); font-size:.85rem; line-height:1.3; }
+  .btn { background:var(--ink); color:var(--bg); border:none; border-radius:999px; padding:10px 18px; font:inherit; font-weight:700; cursor:pointer; }
+  .pill { background:transparent; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  button:disabled { opacity:1; cursor:default; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin:12px 0 4px; }
+  .gname { font-size:1.15rem; font-weight:700; }
+  .scores { display:flex; justify-content:space-between; margin:4px 0 6px; }
+  .me { color:var(--p1); } .opp { color:var(--p2); }
+  .status { text-align:center; min-height:1.6em; margin:8px 0; font-size:1.05rem; }
+  .turn-1 { color:var(--p1); } .turn-2 { color:var(--p2); }
+  .center { text-align:center; margin:12px 0; }
+  .small { color:var(--muted); font-size:.9rem; }
+  .board { display:grid; gap:8px; margin:0 auto; max-width:340px; }
+  .ttt { grid-template-columns:repeat(3,1fr); }
+  .c4 { grid-template-columns:repeat(7,1fr); background:var(--panel); padding:8px; border-radius:14px; }
+  .cell { aspect-ratio:1; background:var(--panel); border:1px solid var(--line); border-radius:12px; font:700 2.2rem Georgia,serif; color:var(--ink); cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; }
+  .cell.p1 { color:var(--p1); } .cell.p2 { color:var(--p2); }
+  .cell.win { outline:3px solid var(--ink); outline-offset:-3px; }
+  .c4 .cell { border-radius:50%; border:none; background:var(--hole); }
+  .c4 .cell.p1 { background:var(--p1); } .c4 .cell.p2 { background:var(--p2); }
+  .rps { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .rps-box { background:var(--panel); border-radius:14px; padding:14px; text-align:center; }
+  .rps-box h2 { margin:0 0 10px; font-size:1rem; }
+  .choice { display:block; width:100%; margin-bottom:8px; background:var(--hole); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; cursor:pointer; }
+  .choice.picked { border-color:var(--ink); }
+  .choice:disabled { opacity:.5; }
+  .choices2 { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
+  .choices2 .choice { width:auto; min-width:64px; margin:0; }
+  .big { background:var(--panel); color:var(--ink); border:2px solid var(--line); border-radius:999px; padding:18px 40px; font:inherit; font-size:1.3rem; font-weight:700; cursor:pointer; margin:8px 0; }
+  .big.go { background:#2e9e5b; border-color:#2e9e5b; color:#fff; }
+  .big:disabled { opacity:.4; }
+  .bignum { font-size:3rem; font-weight:700; } .bignum.sm { font-size:2rem; }
+  .mem { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:340px; margin:0 auto; }
+  .mcard { aspect-ratio:1; background:var(--panel); border:1px solid var(--line); border-radius:12px; font-size:1.7rem; color:var(--ink); cursor:pointer; padding:0; }
+  .mcard.up { background:var(--ink); } .mcard.done { opacity:.45; }
+  .stones { font-size:1.6rem; letter-spacing:4px; min-height:2em; word-break:break-all; }
+  .row { display:flex; gap:8px; justify-content:center; align-items:center; margin:8px 0; }
+  #gin { width:120px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini Oyunlar</h1>
+  <p class="sub">İki nəfər, iki cihaz, eyni oyun</p>
+</header>
+
+<main>
+  <section id="lobby" class="card">
+    <p id="lobbyMsg"></p>
+    <div class="linkbox" id="linkBox" hidden>
+      <input id="link" readonly aria-label="Oyun linki">
+      <button class="pill" id="copy">Kopyala</button>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <section id="menu" hidden>
+    <h2 class="sec">Oyun seçin</h2>
+    <div class="menu" id="menuGrid"></div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="topbar">
+      <button class="pill" id="back">← Menyu</button>
+      <span class="gname" id="gname"></span>
+      <button class="pill" id="reset">Yenidən</button>
+    </div>
+    <div class="scores">
+      <span class="me">Siz: <b id="sMe">0</b></span>
+      <span class="opp">Rəqib: <b id="sOpp">0</b></span>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div id="area"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PREFIX = "mini-oyun-";
+  const BEATS = { "daş": "qayçı", "qayçı": "kağız", "kağız": "daş" };
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const SYM = ["🍎","🍌","🍇","🍓","🍒","🍑","🥝","🍍"];
+  const rnd = n => Math.floor(Math.random() * n);
+
+  const params = new URLSearchParams(location.search);
+  const joinCode = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let role = joinCode ? 2 : 1;          // 1 = host (orange), 2 = guest (teal)
+  let code = joinCode || makeCode();
+  let peer = null, conn = null, current = null, state = null, screen = "menu";
+  const scores = {};
+  const connected = () => !!(conn && conn.open);
+  const sc = () => scores[current] || (scores[current] = [0, 0]);
+
+  function makeCode() {
+    const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = ""; for (let i = 0; i < 6; i++) s += a[rnd(a.length)];
+    return s;
+  }
+  function mulberry(a) {
+    return () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function turnSt(s) {
+    if (s.over) return overSt(s.win);
+    return s.turn === role ? ["Sizin növbəniz", role] : ["Rəqibin növbəsi", 3 - role];
+  }
+  function overSt(w) {
+    if (!w) return ["Heç-heçə!", ""];
+    return w === role ? ["Siz qazandınız!", role] : ["Rəqib qazandı.", 3 - role];
+  }
+  function c4Win(g, r, c) {
+    const p = g[r][c];
+    for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+      let n = 1;
+      for (const k of [1, -1]) {
+        let y = r + dr * k, x = c + dc * k;
+        while (y >= 0 && y < 6 && x >= 0 && x < 7 && g[y][x] === p) { n++; y += dr * k; x += dc * k; }
+      }
+      if (n >= 4) return true;
+    }
+    return false;
+  }
+  function mathQ(s) {
+    const r = mulberry(s.seed + s.n * 7919);
+    const x = 2 + Math.floor(r() * 19), y = 2 + Math.floor(r() * 19), t = Math.floor(r() * 3);
+    let text, ans;
+    if (t === 0) { text = `${x} + ${y}`; ans = x + y; }
+    else if (t === 1) { const big = Math.max(x, y), sm = Math.min(x, y); text = `${big} − ${sm}`; ans = big - sm; }
+    else { text = `${x} × ${y}`; ans = x * y; }
+    const base = [ans, ans + 2, ans - 3, ans + 5];
+    const k = Math.floor(r() * 4);
+    return { text, ans, opts: base.slice(k).concat(base.slice(0, k)) };
+  }
+  function adv(s, r) { s.round = r; s.vals = [null, null]; s.win = null; }
+
+  /* ---------- generic round game (RPS, dice) ---------- */
+  function roundGame(cfg) {
+    const fmt = v => { const o = cfg.opts.find(o => o[0] === v); return o ? o[1] : v; };
+    return {
+      init: () => ({ round: 0, vals: [null, null], win: null }),
+      prep: (a, v) => a === "play" ? `${state.round}:${cfg.pick(v)}` : a === "next" ? String(state.round + 1) : v,
+      apply(p, a, v) {
+        const s = state;
+        if (a === "next") { const r = +v; if (r > s.round) { adv(s, r); return true; } return false; }
+        if (a !== "play") return false;
+        const i = v.indexOf(":"), r = +v.slice(0, i), x = v.slice(i + 1);
+        if (r > s.round) adv(s, r);
+        if (r !== s.round || s.win !== null || s.vals[p - 1] !== null) return false;
+        s.vals[p - 1] = x;
+        if (s.vals[0] !== null && s.vals[1] !== null) {
+          s.win = cfg.cmp(s.vals[0], s.vals[1]);
+          if (s.win) sc()[s.win - 1]++;
+        }
+        return true;
+      },
+      view(s) {
+        const mine = s.vals[role - 1], theirs = s.vals[2 - role], done = s.win !== null;
+        const mySide = mine !== null || done
+          ? `<div class="choice picked">${fmt(mine)}</div>`
+          : cfg.opts.map(([k, l]) => `<button class="choice" data-a="play" data-v="${k}">${l}</button>`).join("");
+        const oppSide = done
+          ? `<div class="choice picked">${fmt(theirs)}</div>`
+          : `<div class="choice">${theirs !== null ? "Rəqib seçdi ✓" : "Rəqib gözlənir…"}</div>`;
+        const res = done ? `<p class="center">${overSt(s.win)[0]}</p>` : "";
+        const nx = done ? `<div class="center"><button class="btn" data-a="next">Yeni raund</button></div>` : "";
+        return {
+          h: `<div class="rps"><div class="rps-box"><h2 class="me">Siz</h2>${mySide}</div><div class="rps-box"><h2 class="opp">Rəqib</h2>${oppSide}</div></div>${res}${nx}`,
+          st: done ? overSt(s.win) : [mine !== null ? "Rəqib gözlənilir" : cfg.hint, ""]
+        };
+      }
+    };
+  }
+
+  /* ---------- games ---------- */
+  const G = {
+    ttt: {
+      name: "XOX", desc: "3×3 klassik oyun. Üç işarəni düz xətt üzrə düzün.",
+      init: () => ({ board: Array(9).fill(0), turn: 1, over: false, win: null, line: null }),
+      apply(p, a, v) {
+        const s = state, i = +v;
+        if (a !== "m" || s.over || s.board[i] || s.turn !== p) return false;
+        s.board[i] = p;
+        const l = LINES.find(([x, y, z]) => s.board[x] && s.board[x] === s.board[y] && s.board[x] === s.board[z]);
+        if (l) { s.over = true; s.win = p; s.line = l; sc()[p - 1]++; }
+        else if (s.board.every(Boolean)) { s.over = true; s.win = 0; }
+        else s.turn = 3 - p;
+        return true;
+      },
+      view(s) {
+        const cells = s.board.map((v, i) =>
+          `<button class="cell${v ? " p" + v : ""}${s.line && s.line.includes(i) ? " win" : ""}" data-a="m" data-v="${i}"${s.over || v || s.turn !== role ? " disabled" : ""}>${v ? (v === 1 ? "X" : "O") : ""}</button>`).join("");
+        return { h: `<div class="board ttt">${cells}</div>`, st: turnSt(s) };
+      }
+    },
+
+    c4: {
+      name: "Dörd Sıra", desc: "Daşları sütuna atın, dörd öz rənginizi düz düzün.",
+      init: () => ({ grid: Array.from({ length: 6 }, () => Array(7).fill(0)), turn: 1, over: false, win: null }),
+      apply(p, a, v) {
+        const s = state, c = +v;
+        if (a !== "d" || s.over || s.turn !== p) return false;
+        let r = -1;
+        for (let y = 5; y >= 0; y--) if (!s.grid[y][c]) { r = y; break; }
+        if (r < 0) return false;
+        s.grid[r][c] = p;
+        if (c4Win(s.grid, r, c)) { s.over = true; s.win = p; sc()[p - 1]++; }
+        else if (s.grid.every(row => row.every(Boolean))) { s.over = true; s.win = 0; }
+        else s.turn = 3 - p;
+        return true;
+      },
+      view(s) {
+        let h = "";
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+          const v = s.grid[r][c];
+          h += `<button class="cell${v ? " p" + v : ""}" data-a="d" data-v="${c}"${s.over || s.turn !== role ? " disabled" : ""}></button>`;
+        }
+        return { h: `<div class="board c4">${h}</div>`, st: turnSt(s) };
+      }
+    },
+
+    rps: Object.assign(roundGame({
+      opts: [["daş", "✊ Daş"], ["kağız", "✋ Kağız"], ["qayçı", "✌️ Qayçı"]],
+      pick: v => v,
+      cmp: (a, b) => a === b ? 0 : BEATS[a] === b ? 1 : 2,
+      hint: "Seçiminizi edin"
+    }), { name: "Daş · Kağız · Qayçı", desc: "Seçim gizlidir, hər raundda qalib olan xal qazanır." }),
+
+    dice: Object.assign(roundGame({
+      opts: [["x", "🎲 Zar at"]],
+      pick: () => 2 + rnd(6) + rnd(6),
+      cmp: (a, b) => (+a > +b ? 1 : +a < +b ? 2 : 0),
+      hint: "Zarı atın"
+    }), { name: "Zar Atma", desc: "Hər raundda iki zar atılır. Cəmi böyük olan qalib gəlir." }),
+
+    reflex: {
+      name: "Refleks", desc: "Yaşıl işıq yanan kimi basan tez olan qalib olur.",
+      init: () => ({ round: 0, phase: "armed", t0: 0, res: [null, null], over: false, win: null }),
+      prep(a, v) {
+        if (a === "react") return String(state.phase === "go" ? Math.round(performance.now() - state.t0) : 99999);
+        if (a === "next") return String(state.round + 1);
+        if (a === "go") return String(state.round);
+        return v;
+      },
+      apply(p, a, v) {
+        const s = state;
+        if (a === "next") {
+          const r = +v;
+          if (!s.over || r <= s.round) return false;
+          Object.assign(s, { round: r, phase: "armed", t0: 0, res: [null, null], over: false, win: null });
+          return true;
+        }
+        if (a === "go") {
+          if (s.phase !== "armed" || +v !== s.round) return false;
+          s.phase = "go"; s.t0 = performance.now();
+          return true;
+        }
+        if (a === "react") {
+          if (s.res[p - 1] !== null) return false;
+          s.res[p - 1] = +v;
+          if (s.res[0] !== null && s.res[1] !== null) {
+            const [x, y] = s.res;
+            s.win = x === y ? 0 : x < y ? 1 : 2;
+            s.over = true;
+            if (s.win) sc()[s.win - 1]++;
+          }
+          return true;
+        }
+        return false;
+      },
+      after(a) { if (a === "next" && role === 1) schedGo(); },
+      start() { schedGo(); },
+      view(s) {
+        const mine = s.res[role - 1], theirs = s.res[2 - role];
+        const fm = x => x == null ? "—" : x >= 99999 ? "Erkən basdı" : x + " ms";
+        const mid = s.over ? `<p>Siz: ${fm(mine)} · Rəqib: ${fm(theirs)}</p>`
+          : mine !== null ? "<p>Rəqib gözlənilir…</p>"
+          : s.phase === "go" ? "<p><b>İNDİ!</b></p>"
+          : "<p>Yaşıl işıq yanana qədər gözləyin…</p>";
+        const btn = `<button class="big${s.phase === "go" ? " go" : ""}" data-a="react"${mine !== null || s.over ? " disabled" : ""}>Bas!</button>`;
+        const nx = s.over ? `<div><button class="btn" data-a="next">Yeni raund</button></div>` : "";
+        return { h: `<div class="center">${mid}${btn}${nx}</div>`, st: s.over ? overSt(s.win) : [s.phase === "go" ? "İndi basın!" : "Gözləyin…", ""] };
+      }
+    },
+
+    tap: {
+      name: "Sürətli Barmaq", desc: "10 saniyədə ən çox klik edən qalib olur.",
+      init: () => ({ phase: "wait", n: 0, res: [null, null], over: false, win: null }),
+      local: ["tap"],
+      apply(p, a, v) {
+        const s = state;
+        if (a === "go") { if (s.phase !== "wait") return false; s.phase = "go"; return true; }
+        if (a === "tap") { if (s.phase !== "go" || s.over) return false; s.n++; return true; }
+        if (a === "res") {
+          if (s.res[p - 1] !== null) return false;
+          s.res[p - 1] = +v;
+          if (s.res[0] !== null && s.res[1] !== null) {
+            const [x, y] = s.res;
+            s.win = x === y ? 0 : x > y ? 1 : 2;
+            s.over = true;
+            if (s.win) sc()[s.win - 1]++;
+          }
+          return true;
+        }
+        return false;
+      },
+      after(a) {
+        if (a !== "go") return;
+        setTimeout(() => {
+          if (current === "tap" && state && state.phase === "go" && state.res[role - 1] === null) localAct("res", String(state.n));
+        }, 10000);
+      },
+      start() { localAct("go"); },
+      view(s) {
+        const mine = s.res[role - 1], theirs = s.res[2 - role];
+        if (s.over) return { h: `<div class="center"><p>Siz: ${mine} · Rəqib: ${theirs}</p></div>`, st: overSt(s.win) };
+        const can = s.phase === "go" && mine === null;
+        const h = `<div class="center"><div class="bignum">${s.n}</div>
+          <p>${s.phase === "go" ? "10 saniyə ərzində mümkün qədər çox basın!" : "Hazır olun…"}</p>
+          <button class="big go" data-a="tap"${can ? "" : " disabled"}>KLİK!</button>
+          ${mine !== null ? "<p class='small'>Nəticəniz göndərildi, rəqib gözlənilir…</p>" : ""}</div>`;
+        return { h, st: [s.phase === "go" ? "Sürətlə klik edin!" : "Hazır olun…", ""] };
+      }
+    },
+
+    memory: {
+      name: "Yaddaş", desc: "Eyni cütləri tapın. Uyğun cütü tapan yenə oynayır.",
+      init() {
+        const deck = [...SYM, ...SYM];
+        for (let i = deck.length - 1; i > 0; i--) { const j = rnd(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+        return { cards: deck, open: [], matched: [], pts: [0, 0], turn: 1, over: false, win: null };
+      },
+      apply(p, a, v) {
+        const s = state, i = +v;
+        if (a !== "f" || s.over || s.turn !== p || s.matched.includes(i) || s.open.includes(i)) return false;
+        if (s.open.length === 2) s.open = [];
+        s.open.push(i);
+        if (s.open.length === 2) {
+          const [x, y] = s.open;
+          if (s.cards[x] === s.cards[y]) {
+            s.matched.push(x, y); s.open = []; s.pts[p - 1]++;
+            if (s.matched.length === 16) {
+              s.over = true;
+              const [a1, b1] = s.pts;
+              s.win = a1 === b1 ? 0 : a1 > b1 ? 1 : 2;
+              if (s.win) sc()[s.win - 1]++;
+            }
+          } else s.turn = 3 - p;
+        }
+        return true;
+      },
+      view(s) {
+        const cells = s.cards.map((sym, i) => {
+          const up = s.open.includes(i) || s.matched.includes(i);
+          const dis = s.over || s.turn !== role || s.matched.includes(i) || s.open.includes(i);
+          return `<button class="mcard${up ? " up" : ""}${s.matched.includes(i) ? " done" : ""}" data-a="f" data-v="${i}"${dis ? " disabled" : ""}>${up ? sym : "?"}</button>`;
+        }).join("");
+        return { h: `<div class="mem">${cells}</div><p class="center small">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p>`, st: turnSt(s) };
+      }
+    },
+
+    math: {
+      name: "Riyaziyyat", desc: "Növbə ilə suallara cavab verin. İlk 5 düzgün cavab verən qalib olur.",
+      init: () => ({ seed: rnd(1e9), n: 0, pts: [0, 0], turn: 1, over: false, win: null }),
+      apply(p, a, v) {
+        const s = state;
+        if (a !== "ans" || s.over || s.turn !== p) return false;
+        const q = mathQ(s);
+        if (+v === q.ans) {
+          s.pts[p - 1]++;
+          if (s.pts[p - 1] >= 5) { s.over = true; s.win = p; sc()[p - 1]++; }
+        }
+        s.n++;
+        if (!s.over) s.turn = 3 - p;
+        return true;
+      },
+      view(s) {
+        const q = mathQ(s);
+        const opts = q.opts.map(o => `<button class="choice" data-a="ans" data-v="${o}"${s.over || s.turn !== role ? " disabled" : ""}>${o}</button>`).join("");
+        return {
+          h: `<div class="center"><div class="bignum sm">${q.text} = ?</div><div class="choices2">${opts}</div><p class="small">Siz: ${s.pts[role - 1]} · Rəqib: ${s.pts[2 - role]}</p></div>`,
+          st: turnSt(s)
+        };
+      }
+    },
+
+    guess: {
+      name: "Ədəd Tutma", desc: "1–100 arasında gizli ədədi ilk tapan qalib olur. Hər dəfə aralıq daralır.",
+      init: () => ({ secret: 1 + rnd(100), lo: 1, hi: 100, turn: 2, hist: [], over: false, win: null }),
+      prep(a, v) {
+        if (a !== "g") return v;
+        const n = +$("gin").value;
+        if (!Number.isInteger(n) || n < state.lo || n > state.hi) return null;
+        return String(n);
+      },
+      apply(p, a, v) {
+        const s = state, n = +v;
+        if (a !== "g" || s.over || s.turn !== p || n < s.lo || n > s.hi) return false;
+        s.hist.push([p, n]);
+        if (n === s.secret) { s.over = true; s.win = p; sc()[p - 1]++; }
+        else { if (n < s.secret) s.lo = n + 1; else s.hi = n - 1; s.turn = 3 - p; }
+        return true;
+      },
+      view(s) {
+        const dis = s.over || s.turn !== role ? " disabled" : "";
+        const hist = s.hist.slice(-6).map(([p, n]) => `${p === role ? "Siz" : "Rəqib"}: ${n}`).join(" · ");
+        return {
+          h: `<div class="center"><p>Aralıq: <b>${s.lo} – ${s.hi}</b></p>
+            <div class="row"><input id="gin" type="number" min="${s.lo}" max="${s.hi}" inputmode="numeric"${dis}>
+            <button class="btn" data-a="g"${dis}>Təxmin et</button></div>
+            <p class="small">${hist}</p></div>`,
+          st: turnSt(s)
+        };
+      }
+    },
+
+    nim: {
+      name: "Daş Oyunu", desc: "15 daş var. Hər növbədə 1–3 daş götürün. Son daşı götürən uduzur.",
+      init: () => ({ stones: 15, turn: 1, over: false, win: null }),
+      apply(p, a, v) {
+        const s = state, k = +v;
+        if (a !== "take" || s.over || s.turn !== p || k < 1 || k > 3 || k > s.stones) return false;
+        s.stones -= k;
+        if (s.stones === 0) { s.over = true; s.win = 3 - p; sc()[s.win - 1]++; }
+        else s.turn = 3 - p;
+        return true;
+      },
+      view(s) {
+        const btns = [1, 2, 3].map(k =>
+          `<button class="choice" data-a="take" data-v="${k}"${s.over || s.turn !== role || k > s.stones ? " disabled" : ""}>${k}</button>`).join("");
+        return {
+          h: `<div class="center"><div class="stones">${"●".repeat(s.stones)}</div><div class="choices2">${btns}</div><p class="small">Son daşı götürən uduzur.</p></div>`,
+          st: turnSt(s)
+        };
+      }
+    }
+  };
+
+  /* ---------- actions ---------- */
+  function schedGo() {
+    setTimeout(() => {
+      if (current === "reflex" && state && state.phase === "armed" && role === 1 && connected()) localAct("go");
+    }, 2000 + rnd(3000));
+  }
+  function localAct(a, v = "") {
+    if (!connected() || !current || !state) return;
+    const M = G[current];
+    if (M.prep) v = M.prep(a, v);
+    if (v === null || v === undefined) return;
+    if (!M.apply(role, a, v)) return;
+    if (!(M.local && M.local.includes(a))) conn.send({ t: "mv", g: current, p: role, a, v });
+    if (M.after) M.after(a, role);
+    render();
+  }
+  function localSelect(g) {
+    if (!connected()) return;
+    current = g; state = G[g].init(); screen = "game";
+    conn.send({ t: "select", g, s: state });
+    if (role === 1 && G[g].start) G[g].start();
+    render();
+  }
+  function localReset() {
+    if (!connected() || !current) return;
+    scores[current] = [0, 0];
+    state = G[current].init();
+    conn.send({ t: "select", g: current, s: state, reset: true });
+    if (role === 1 && G[current].start) G[current].start();
+    render();
+  }
+
+  /* ---------- network ---------- */
+  function onData(m) {
+    if (m.t === "sync") {
+      current = m.g; state = m.s; Object.assign(scores, m.sc);
+      screen = current && state ? "game" : "menu";
+    } else if (m.t === "select") {
+      if (m.reset) scores[m.g] = [0, 0];
+      current = m.g; state = m.s; screen = "game";
+    } else if (m.t === "mv" && current === m.g && state) {
+      const M = G[m.g];
+      if (M.apply(m.p, m.a, m.v) && M.after) M.after(m.a, m.p);
+    }
+    render();
+  }
+  function attach(c) {
+    conn = c;
+    const onOpen = () => {
+      if (role === 1) conn.send({ t: "sync", g: current, s: state, sc: scores });
+      setInfo("");
+      render();
+    };
+    if (c.open) onOpen(); else c.on("open", onOpen);
+    c.on("data", onData);
+    c.on("close", () => {
+      conn = null;
+      setInfo(role === 1 ? "Rəqib ayrıldı. Linki yenə göndərə bilərsiniz." : "Bağlantı kəsildi. Səhifəni yeniləyin.");
+      render();
+    });
+    c.on("error", () => setInfo("Bağlantı xətası oldu."));
+  }
+  function startPeer() {
+    if (role === 1) {
+      peer = new Peer(PREFIX + code);
+      peer.on("open", render);
+      peer.on("connection", c => { if (connected()) c.close(); else attach(c); });
+      peer.on("error", e => {
+        if (e.type === "unavailable-id") { peer.destroy(); code = makeCode(); startPeer(); }
+        else setInfo("Xəta: " + e.type);
+      });
+    } else {
+      peer = new Peer();
+      peer.on("open", () => { attach(peer.connect(PREFIX + code, { reliable: true })); render(); });
+      peer.on("error", e => setInfo(e.type === "peer-unavailable" ? "Otaq tapılmadı. Linki yoxlayın." : "Xəta: " + e.type));
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function setInfo(t) { $("info").textContent = t; }
+  function renderLobby() {
+    $("link").value = location.origin + location.pathname + "?room=" + code;
+    $("linkBox").hidden = role !== 1;
+    $("lobbyMsg").textContent = role === 1
+      ? "Bu linki ikinci nəfərə göndərin. Qoşulduqda oyun seçimi açılacaq."
+      : "Otağa qoşulur…";
+  }
+  function renderMenu() {
+    $("menuGrid").innerHTML = Object.entries(G).map(([g, M]) =>
+      `<button class="tile" data-g="${g}"><b>${M.name}</b><span>${M.desc}</span></button>`).join("");
+  }
+  function render() {
+    const on = connected();
+    $("lobby").hidden = on;
+    if (!on) { $("menu").hidden = true; $("game").hidden = true; renderLobby(); return; }
+    if (screen === "game" && (!current || !state || !G[current])) screen = "menu";
+    $("menu").hidden = screen !== "menu";
+    $("game").hidden = screen !== "game";
+    if (screen === "menu") { renderMenu(); return; }
+    const M = G[current];
+    const v = M.view(state);
+    $("gname").textContent = M.name;
+    $("area").innerHTML = v.h;
+    $("status").textContent = v.st[0];
+    $("status").className = "status" + (v.st[1] ? " turn-" + v.st[1] : "");
+    const s = sc();
+    $("sMe").textContent = s[role - 1];
+    $("sOpp").textContent = s[2 - role];
+  }
+
+  /* ---------- wiring ---------- */
+  $("menuGrid").onclick = e => { const t = e.target.closest("[data-g]"); if (t) localSelect(t.dataset.g); };
+  $("area").onclick = e => {
+    const t = e.target.closest("[data-a]");
+    if (!t || t.disabled) return;
+    localAct(t.dataset.a, t.dataset.v ?? "");
+  };
+  $("back").onclick = () => { screen = "menu"; render(); };
+  $("reset").onclick = localReset;
+  $("copy").onclick = () => {
+    const txt = $("link").value;
+    const fallback = () => { $("link").select(); document.execCommand("copy"); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(fallback); else fallback();
+    $("copy").textContent = "Kopyalandı ✓";
+    setTimeout(() => $("copy").textContent = "Kopyala", 1500);
+  };
+
+  startPeer();
+  render();
+})();
+</script>
+</body>
+</html>
